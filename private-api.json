@@ -4895,6 +4895,252 @@
         }
       }
     },
+    "/guests/{id}/room-assignment": {
+      "put": {
+        "tags": [
+          "Booking Guests"
+        ],
+        "summary": "Assigns a guest room to a booking guest",
+        "description": "Sets or changes the guest's room assignment. Requires the key permission `Bookings.Write`.\n\nThe target is one of the guest's accommodation items that is neither deleted nor canceled and has a room type. If the guest has exactly one such item, it is used. If the guest has several, `guestItemId` is required; without it the request fails with 400 and one field error per candidate item (`field` is `guestItemId`, `message` names the item's ID, begin, end and room type). A guest without such an item, or a `guestItemId` that is not such an item of this guest, also fails with 400.\n\nThe period of the assignment is always the item's `begin` and `end`. `isPrepared` is never changed; a new assignment is not prepared. Sending the same room and flags again changes nothing and returns 200, also for a final assignment. After a `DELETE`, a `PUT` sets a new assignment.\n\nThe same rules apply as in the room plan: an assignment that over-occupies the room, differs from the booked room type, conflicts with single use or uses another event date's contingent is accepted and reported in `roomAssignment.warnings`. An unknown or inactive room, or a room group caption as `roomName`, is rejected with 400.\n\nA final assignment cannot be changed (409) unless the request sets `isFinal` to `false`; that request lifts the marker and may change the room in the same call.",
+        "operationId": "putGuestRoomAssignment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Numeric ID of the booking guest",
+            "required": true,
+            "style": "simple",
+            "explode": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutGuestRoomAssignment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK, returns the accommodation item with its room assignment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingGuestItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The room or the accommodation item is not valid for this guest, see the field errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The booking guest does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The room assignment is final",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Booking Guests"
+        ],
+        "summary": "Removes the guest room assignment of a booking guest",
+        "description": "Removes the guest's room assignment, as in the room plan. Requires the key permission `Bookings.Write`.\n\nThe target is one of the guest's accommodation items that is neither deleted nor canceled and has a room type. If the guest has exactly one such item, it is used. If the guest has several, `guestItemId` is required; without it the request fails with 400 and one field error per candidate item (`field` is `guestItemId`, `message` names the item's ID, begin, end and room type). A guest without such an item, or a `guestItemId` that is not such an item of this guest, also fails with 400.\n\nIf the item has no room assignment, nothing changes and the response is 204 as well. A final assignment cannot be removed (409); lift the marker first with `PUT` and `isFinal: false`.",
+        "operationId": "deleteGuestRoomAssignment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Numeric ID of the booking guest",
+            "required": true,
+            "style": "simple",
+            "explode": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "guestItemId",
+            "in": "query",
+            "description": "ID of the accommodation item. Required only when the guest has several accommodation items that are neither deleted nor canceled.",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted successfully, also when the accommodation item had no room assignment"
+          },
+          "400": {
+            "description": "The accommodation item is not valid for this guest, see the field errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The booking guest does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The room assignment is final",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/guest-items/{id}": {
       "patch": {
         "tags": [
@@ -4969,6 +5215,186 @@
           },
           "404": {
             "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/guest-rooms": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Retrieves a list of guest rooms",
+        "description": "Lists all guest rooms, inactive ones included (see `isActive`). Requires the key permission `Bookings.Read`.",
+        "operationId": "getGuestRooms",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "style": "deepObject",
+            "explode": false,
+            "schema": {
+              "$ref": "#/components/schemas/page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestRoomsList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/room-assignments": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Retrieves the room assignments of a period",
+        "description": "Lists every room assignment that overlaps the period, with and without a booking, deleted ones excluded. Together with `GET /guest-rooms` this shows which rooms are free. Requires the key permission `Bookings.Read`.\n\nThe period is half-open, counted in nights: an assignment is included when it begins before `filter[end]` and ends after `filter[begin]`. An assignment ending on `filter[begin]` is not included; the room is free that night. This is the rule the over-occupancy count uses.",
+        "operationId": "getRoomAssignments",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "style": "deepObject",
+            "explode": false,
+            "schema": {
+              "$ref": "#/components/schemas/page"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "description": "`filter[begin]` and `filter[end]` are both required",
+            "required": true,
+            "style": "deepObject",
+            "explode": false,
+            "schema": {
+              "$ref": "#/components/schemas/RoomAssignmentFilter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomAssignmentsList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`filter[begin]` or `filter[end]` is missing or invalid, or `filter[end]` is not after `filter[begin]`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
             "content": {
               "application/json": {
                 "schema": {
@@ -7268,7 +7694,7 @@
             "nullable": true
           },
           "roomAssignment": {
-            "description": "Room assignment details. Only present for items where type.type = 'ACCOMMODATION'. Omitted for all other item types.",
+            "description": "Room assignment details. Only present for items where type.type = 'ACCOMMODATION' that have a room assignment; absent once the assignment is removed. Omitted for all other item types.",
             "readOnly": true,
             "allOf": [
               {
@@ -7282,6 +7708,14 @@
         "type": "object",
         "description": "Represents a room assignment for an accommodation booking item.",
         "properties": {
+          "id": {
+            "readOnly": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NumericPrimaryKey"
+              }
+            ]
+          },
           "roomName": {
             "type": "string",
             "description": "Name of the assigned room",
@@ -7289,12 +7723,12 @@
           },
           "roomTypeCode": {
             "type": "string",
-            "description": "Code of the room type",
+            "description": "Code of the room type of the assigned room",
             "nullable": true
           },
           "roomTypeName": {
             "type": "string",
-            "description": "Name of the room type",
+            "description": "Name of the room type of the assigned room",
             "nullable": true
           },
           "begin": {
@@ -7318,8 +7752,169 @@
           "isFinal": {
             "type": "boolean",
             "description": "Whether the room assignment is final/confirmed"
+          },
+          "warnings": {
+            "type": "array",
+            "description": "Hints the room plan shows for this assignment, computed from the current occupancy. Empty when there is nothing to report, and always empty for a no-show assignment (`status` `NO_SHOW` in `GET /room-assignments`).",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/RoomAssignmentWarning"
+            }
           }
         }
+      },
+      "RoomAssignmentWarning": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "description": "A hint on a room assignment that the room plan also shows. The assignment is valid; the warning only reports it.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "OVER_OCCUPANCY",
+              "ROOM_TYPE_MISMATCH",
+              "SINGLE_USE_REQUIRED_BY_OTHER_GUEST",
+              "SINGLE_USE_NOT_FULFILLED",
+              "WRONG_CONTINGENT"
+            ],
+            "description": "- `OVER_OCCUPANCY`: on at least one night, more guests are assigned to the room than it has beds\n- `ROOM_TYPE_MISMATCH`: the room's room type differs from the room type booked on the guest item\n- `SINGLE_USE_REQUIRED_BY_OTHER_GUEST`: another guest assigned to the room in the same period has single use\n- `SINGLE_USE_NOT_FULFILLED`: this assignment has single use, but other guests are assigned to the room in the same period\n- `WRONG_CONTINGENT`: the room belongs to the room contingent of another event date"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable text of the warning. Not meant for parsing; use `code`."
+          }
+        },
+        "readOnly": true
+      },
+      "PutGuestRoomAssignment": {
+        "required": [
+          "roomName"
+        ],
+        "type": "object",
+        "properties": {
+          "roomName": {
+            "maxLength": 50,
+            "type": "string",
+            "description": "Name of an active guest room, as `name` in `GET /guest-rooms`. Room group captions are rejected.",
+            "example": "Linde 3"
+          },
+          "isFinal": {
+            "type": "boolean",
+            "description": "Marks the assignment as final. If omitted, an existing assignment keeps its value and a new one is not final. `false` lifts the marker of a final assignment."
+          },
+          "isSingleUse": {
+            "type": "boolean",
+            "description": "Books the room for single use. If omitted, an existing assignment keeps its value and a new one is not single use."
+          },
+          "guestItemId": {
+            "nullable": true,
+            "description": "ID of the accommodation item to assign. Required only when the guest has several accommodation items that are neither deleted nor canceled.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NumericPrimaryKey"
+              }
+            ]
+          }
+        }
+      },
+      "RoomAssignmentFilter": {
+        "required": [
+          "begin",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "begin": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the period. An assignment ending on this day is not included.",
+            "example": "2027-03-01"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "description": "Day after the last night of the period. Must be after `begin`. An assignment beginning on this day is not included.",
+            "example": "2027-03-08"
+          }
+        }
+      },
+      "RoomAssignmentEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RoomAssignment"
+          },
+          {
+            "required": [
+              "status"
+            ],
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "BOOKED",
+                  "REQUESTED",
+                  "BLOCKED",
+                  "OUT_OF_SERVICE",
+                  "NO_SHOW"
+                ],
+                "description": "Status of the room assignment, as in the room plan:\n- `BOOKED` (\"Booked\")\n- `REQUESTED` (\"Requested\")\n- `BLOCKED` (\"Blocked\"): the room is blocked, usually without a guest\n- `OUT_OF_SERVICE` (\"Out of service\")\n- `NO_SHOW` (\"No-show\"): the guest did not attend; the assignment does not count towards occupancy\n\nDeleted assignments are not listed.",
+                "readOnly": true
+              },
+              "guest": {
+                "nullable": true,
+                "readOnly": true,
+                "description": "ID of the booking guest; null for an assignment without a booking",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NumericPrimaryKey"
+                  }
+                ]
+              },
+              "booking": {
+                "nullable": true,
+                "readOnly": true,
+                "description": "ID of the booking; null for an assignment without a booking",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NumericPrimaryKey"
+                  }
+                ]
+              },
+              "guestItem": {
+                "nullable": true,
+                "readOnly": true,
+                "description": "ID of the guest's accommodation item; null for an assignment without a booking",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NumericPrimaryKey"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "RoomAssignmentsList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseList"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RoomAssignmentEntry"
+                }
+              }
+            }
+          }
+        ]
       },
       "BookingGuestItemType": {
         "type": "object",
@@ -8879,6 +9474,24 @@
             "readOnly": true
           }
         }
+      },
+      "GuestRoomsList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseList"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Room"
+                }
+              }
+            }
+          }
+        ]
       },
       "RoomType": {
         "required": [
@@ -10911,6 +11524,50 @@
             "type": "integer",
             "description": "An optional error code representing the type of problem",
             "nullable": true
+          }
+        },
+        "readOnly": true
+      },
+      "ValidationError": {
+        "required": [
+          "message"
+        ],
+        "type": "object",
+        "description": "Error body for field errors: `message` lists one entry per rejected field or value.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "The HTTP status code associated with the problem"
+          },
+          "message": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationErrorDetail"
+            }
+          },
+          "code": {
+            "type": "integer",
+            "description": "An optional error code representing the type of problem",
+            "nullable": true
+          }
+        },
+        "readOnly": true
+      },
+      "ValidationErrorDetail": {
+        "required": [
+          "field",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Name of the field or parameter the error refers to",
+            "example": "guestItemId"
+          },
+          "message": {
+            "type": "string",
+            "description": "Details about the problem"
           }
         },
         "readOnly": true
