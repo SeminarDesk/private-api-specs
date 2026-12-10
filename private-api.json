@@ -4940,7 +4940,7 @@
             }
           },
           "400": {
-            "description": "The room or the accommodation item is not valid for this guest, see the field errors",
+            "description": "`ValidationError` with one field error per candidate item when `guestItemId` is missing for a guest with several accommodation items; `Error` for every other invalid room or item",
             "content": {
               "application/json": {
                 "schema": {
@@ -5060,7 +5060,7 @@
             "description": "Deleted successfully, also when the accommodation item had no room assignment"
           },
           "400": {
-            "description": "The accommodation item is not valid for this guest, see the field errors",
+            "description": "`ValidationError` with one field error per candidate item when `guestItemId` is missing for a guest with several accommodation items; `Error` for every other invalid item",
             "content": {
               "application/json": {
                 "schema": {
@@ -5362,14 +5362,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/Error"
-                    },
-                    {
-                      "$ref": "#/components/schemas/ValidationError"
-                    }
-                  ]
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -9475,6 +9468,82 @@
           }
         }
       },
+      "GuestRoom": {
+        "required": [
+          "bedCount",
+          "building",
+          "hasSingleBeds",
+          "isActive",
+          "name",
+          "order",
+          "roomType"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 50,
+            "type": "string",
+            "description": "Unique name or number of the room",
+            "nullable": false,
+            "readOnly": true
+          },
+          "roomType": {
+            "nullable": false,
+            "readOnly": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoomType"
+              }
+            ]
+          },
+          "bedCount": {
+            "minimum": 1,
+            "type": "integer",
+            "nullable": false,
+            "readOnly": true
+          },
+          "hasSingleBeds": {
+            "type": "boolean",
+            "nullable": false,
+            "readOnly": true
+          },
+          "building": {
+            "type": "string",
+            "nullable": false,
+            "readOnly": true
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
+          },
+          "remarks": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
+          },
+          "isActive": {
+            "type": "boolean",
+            "nullable": false,
+            "readOnly": true
+          },
+          "roomProvider": {
+            "nullable": true,
+            "readOnly": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NamedIdReference"
+              }
+            ]
+          },
+          "order": {
+            "type": "integer",
+            "nullable": true,
+            "readOnly": true
+          }
+        },
+        "description": "A room that guests can be assigned to. Rooms are identified by `name`."
+      },
       "GuestRoomsList": {
         "allOf": [
           {
@@ -9486,7 +9555,7 @@
               "data": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/Room"
+                  "$ref": "#/components/schemas/GuestRoom"
                 }
               }
             }
