@@ -2393,7 +2393,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PersonProfile"
+                "$ref": "#/components/schemas/CreatePersonProfile"
               }
             }
           },
@@ -2761,7 +2761,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/FacilitatorProfile"
+                "$ref": "#/components/schemas/CreateFacilitatorProfile"
               }
             }
           },
@@ -3237,7 +3237,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OrganizationProfile"
+                "$ref": "#/components/schemas/CreateOrganizationProfile"
               }
             }
           },
@@ -7421,6 +7421,24 @@
         "allOf": [
           {
             "$ref": "#/components/schemas/EventIncludingDates"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CreateTask"
+                }
+              },
+              "dates": {
+                "type": "array",
+                "nullable": true,
+                "items": {
+                  "$ref": "#/components/schemas/CreateEventDate"
+                }
+              }
+            }
           }
         ]
       },
@@ -7435,6 +7453,74 @@
         "allOf": [
           {
             "$ref": "#/components/schemas/EventDate"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CreateTask"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "CreatePersonProfile": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PersonProfile"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "nullable": true,
+                "items": {
+                  "$ref": "#/components/schemas/CreateTask"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "CreateFacilitatorProfile": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FacilitatorProfile"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "nullable": true,
+                "items": {
+                  "$ref": "#/components/schemas/CreateTask"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "CreateOrganizationProfile": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/OrganizationProfile"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "nullable": true,
+                "items": {
+                  "$ref": "#/components/schemas/CreateTask"
+                }
+              }
+            }
           }
         ]
       },
@@ -7996,7 +8082,9 @@
             "properties": {
               "dueDate": {
                 "type": "string",
-                "format": "date"
+                "format": "date",
+                "nullable": true,
+                "description": "Due date of the task. `null` for a task without a due date."
               },
               "assignedTo": {
                 "nullable": true,
@@ -8005,6 +8093,27 @@
                     "$ref": "#/components/schemas/User"
                   }
                 ]
+              }
+            }
+          }
+        ]
+      },
+      "CreateTask": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Task"
+          },
+          {
+            "required": [
+              "dueDate"
+            ],
+            "type": "object",
+            "properties": {
+              "dueDate": {
+                "type": "string",
+                "format": "date",
+                "nullable": false,
+                "description": "Due date of the task. Required when creating a task; must not be `null`."
               }
             }
           }
