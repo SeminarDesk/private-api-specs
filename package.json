@@ -4,6 +4,7 @@
   "description": "SeminarDesk Private API OpenAPI Specification",
   "private": true,
   "scripts": {
-    "validate": "npx @apidevtools/swagger-cli validate private-api.json"
+    "validate": "npx @apidevtools/swagger-cli validate private-api.json",
+    "lint": "mise exec -- spectral lint private-api.json --display-only-failures"
   }
 }
