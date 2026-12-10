@@ -5245,7 +5245,7 @@
           "Rooms"
         ],
         "summary": "Retrieves a list of guest rooms",
-        "description": "Lists all guest rooms, inactive ones included (see `isActive`). Requires the key permission `Bookings.Read`.",
+        "description": "Lists all guest rooms, inactive ones included (see `isActive`). Requires the key permission `Events.Read`, which also covers the rooms in the room contingents of event dates.",
         "operationId": "getGuestRooms",
         "parameters": [
           {
