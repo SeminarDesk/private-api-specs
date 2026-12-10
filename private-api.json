@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "SeminarDesk Private API (unreleased next version)",
-    "description": "Provides access to these resources: events, dates, profiles, bookings, invoices and certificates. <p>**Note**: This is the upcoming version which is not yet released.</p>\n",
+    "description": "Provides access to these resources: events, dates, profiles, bookings, guest rooms, invoices and certificates. <p>**Note**: This is the upcoming version which is not yet released.</p>\n\n\n## Key permissions\n\nEach API key has its own permissions, set in SeminarDesk under the key's permissions. An operation is allowed when the key has the permission of the operation's area: *Read* for `GET`, *Write* for every other method. Otherwise the response is 403.\n\n| Area | Paths |\n|---|---|\n| Events | `/events`, `/dates` |\n| Bookings | `/bookings`, `/guests`, `/guest-items` |\n| Profiles | `/profiles`, `/persons`, `/facilitators`, `/organizations` |\n| Invoices | `/invoices` |\n| Certificates | `/certificates`, `/certificate-types` |\n| Guest rooms | `/guest-rooms`, `/room-assignments`; `/guests/{id}/room-assignment` needs *Write booking* instead of the Bookings permission |\n\nThe area is set by the first part of the path: `/profiles/{id}/invoices` needs the Profiles permission, not the Invoices permission.",
     "termsOfService": "https://www.seminardesk.de/nutzungsbedingungen/",
     "contact": {
       "name": "SeminarDesk support",
@@ -4901,7 +4901,7 @@
           "Booking Guests"
         ],
         "summary": "Assigns a guest room to a booking guest",
-        "description": "Sets or changes the guest's room assignment. Requires the key permission `Bookings.Write`.\n\nThe target is one of the guest's accommodation items that is neither deleted nor canceled and has a room type. If the guest has exactly one such item, it is used. If the guest has several, `guestItemId` is required; without it the request fails with 400 and one field error per candidate item (`field` is `guestItemId`, `message` names the item's ID, begin, end and room type). A guest without such an item, or a `guestItemId` that is not such an item of this guest, also fails with 400.\n\nThe period of the assignment is always the item's `begin` and `end`. `isPrepared` is never changed; a new assignment is not prepared. Sending the same room and flags again changes nothing and returns 200, also for a final assignment. After a `DELETE`, a `PUT` sets a new assignment.\n\nThe same rules apply as in the room plan: an assignment that over-occupies the room, differs from the booked room type, conflicts with single use or uses another event date's contingent is accepted and reported in `roomAssignment.warnings`. An unknown or inactive room, or a room group caption as `roomName`, is rejected with 400.\n\nA final assignment cannot be changed (409) unless the request sets `isFinal` to `false`; that request lifts the marker and may change the room in the same call.",
+        "description": "Sets or changes the guest's room assignment.\n\nThe target is one of the guest's accommodation items that is neither deleted nor canceled and has a room type. If the guest has exactly one such item, it is used. If the guest has several, `guestItemId` is required; without it the request fails with 400 and one field error per candidate item (`field` is `guestItemId`, `message` names the item's ID, begin, end and room type). A guest without such an item, or a `guestItemId` that is not such an item of this guest, also fails with 400.\n\nThe period of the assignment is always the item's `begin` and `end`. `isPrepared` is never changed; a new assignment is not prepared. Sending the same room and flags again changes nothing and returns 200, also for a final assignment. After a `DELETE`, a `PUT` sets a new assignment.\n\nThe same rules apply as in the room plan: an assignment that over-occupies the room, differs from the booked room type, conflicts with single use or uses another event date's contingent is accepted and reported in `roomAssignment.warnings`. An unknown or inactive room, or a room group caption as `roomName`, is rejected with 400.\n\nA final assignment cannot be changed (409) unless the request sets `isFinal` to `false`; that request lifts the marker and may change the room in the same call.",
         "operationId": "putGuestRoomAssignment",
         "parameters": [
           {
@@ -5025,7 +5025,7 @@
           "Booking Guests"
         ],
         "summary": "Removes the guest room assignment of a booking guest",
-        "description": "Removes the guest's room assignment, as in the room plan. Requires the key permission `Bookings.Write`.\n\nThe target is one of the guest's accommodation items that is neither deleted nor canceled and has a room type. If the guest has exactly one such item, it is used. If the guest has several, `guestItemId` is required; without it the request fails with 400 and one field error per candidate item (`field` is `guestItemId`, `message` names the item's ID, begin, end and room type). A guest without such an item, or a `guestItemId` that is not such an item of this guest, also fails with 400.\n\nIf the item has no room assignment, nothing changes and the response is 204 as well. A final assignment cannot be removed (409); lift the marker first with `PUT` and `isFinal: false`.",
+        "description": "Removes the guest's room assignment, as in the room plan.\n\nThe target is one of the guest's accommodation items that is neither deleted nor canceled and has a room type. If the guest has exactly one such item, it is used. If the guest has several, `guestItemId` is required; without it the request fails with 400 and one field error per candidate item (`field` is `guestItemId`, `message` names the item's ID, begin, end and room type). A guest without such an item, or a `guestItemId` that is not such an item of this guest, also fails with 400.\n\nIf the item has no room assignment, nothing changes and the response is 204 as well. A final assignment cannot be removed (409); lift the marker first with `PUT` and `isFinal: false`.",
         "operationId": "deleteGuestRoomAssignment",
         "parameters": [
           {
@@ -5245,7 +5245,7 @@
           "Rooms"
         ],
         "summary": "Retrieves a list of guest rooms",
-        "description": "Lists all guest rooms, inactive ones included (see `isActive`). Requires the key permission `Events.Read`, which also covers the rooms in the room contingents of event dates.",
+        "description": "Lists all guest rooms, inactive ones included (see `isActive`).",
         "operationId": "getGuestRooms",
         "parameters": [
           {
@@ -5321,7 +5321,7 @@
           "Rooms"
         ],
         "summary": "Retrieves the room assignments of a period",
-        "description": "Lists every room assignment that overlaps the period, with and without a booking, deleted ones excluded. Together with `GET /guest-rooms` this shows which rooms are free. Requires the key permission `Bookings.Read`.\n\nThe period is half-open, counted in nights: an assignment is included when it begins before `filter[end]` and ends after `filter[begin]`. An assignment ending on `filter[begin]` is not included; the room is free that night. This is the rule the over-occupancy count uses.",
+        "description": "Lists every room assignment that overlaps the period, with and without a booking, deleted ones excluded. Together with `GET /guest-rooms` this shows which rooms are free.\n\nThe period is half-open, counted in nights: an assignment is included when it begins before `filter[end]` and ends after `filter[begin]`. An assignment ending on `filter[begin]` is not included; the room is free that night. This is the rule the over-occupancy count uses.",
         "operationId": "getRoomAssignments",
         "parameters": [
           {
