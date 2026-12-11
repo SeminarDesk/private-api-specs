@@ -4901,7 +4901,7 @@
           "Booking Guests"
         ],
         "summary": "Assigns a guest room to a booking guest",
-        "description": "Sets or changes the guest's room assignment.\n\nThe target is one of the guest's accommodation items that is neither deleted nor canceled and has a room type. If the guest has exactly one such item, it is used. If the guest has several, `guestItemId` is required; without it the request fails with 400 and one field error per candidate item (`field` is `guestItemId`, `message` names the item's ID, begin, end and room type). A guest without such an item, or a `guestItemId` that is not such an item of this guest, also fails with 400.\n\nThe period of the assignment is always the item's `begin` and `end`. `isPrepared` is never changed; a new assignment is not prepared. Sending the same room and flags again changes nothing and returns 200, also for a final assignment. After a `DELETE`, a `PUT` sets a new assignment.\n\nThe same rules apply as in the room plan: an assignment that over-occupies the room, differs from the booked room type, conflicts with single use or uses another event date's contingent is accepted and reported in `roomAssignment.warnings`. An unknown or inactive room, or a room group caption as `roomName`, is rejected with 400.\n\nA final assignment cannot be changed (409) unless the request sets `isFinal` to `false`; that request lifts the marker and may change the room in the same call.\n\nA request that changes the assignment sends the `booking.update` webhook. With the webhook setting \"extended payload\", its payload is the booking, whose guest item carries the new `roomAssignment`; otherwise it carries only the booking id. A request that changes nothing sends none.",
+        "description": "Sets or changes the guest's room assignment.\n\nThe target is one of the guest's accommodation items that is neither deleted nor canceled and has a room type. If the guest has exactly one such item, it is used. If the guest has several, `guestItemId` is required; without it the request fails with 400 and one field error per candidate item (`field` is `guestItemId`, `message` names the item's ID, begin, end and room type). A guest without such an item, or a `guestItemId` that is not such an item of this guest, also fails with 400.\n\nThe period of the assignment is always the item's `begin` and `end`. `isPrepared` is never changed; a new assignment is not prepared. Sending the same room and flags again changes nothing and returns 200, also for a final assignment. After a `DELETE`, a `PUT` sets a new assignment.\n\nThe same rules apply as in the room plan: an assignment that over-occupies the room, differs from the booked room type, conflicts with single use or uses another event date's contingent is accepted and reported in `roomAssignment.warnings`. An unknown or inactive room, or a room group caption as `roomName`, is rejected with 400.\n\nA final assignment cannot be changed (409) unless the request sets `isFinal` to `false`; that request lifts the marker and may change the room in the same call.\n\nAn item with more than one room assignment, which can arise when the room plan and the API assign the same item at the same moment, is not changed (409) until that is corrected in SeminarDesk.\n\nA request that changes the assignment sends the `booking.update` webhook. With the webhook setting \"extended payload\", its payload is the booking, whose guest item carries the new `roomAssignment`; otherwise it carries only the booking id. A request that changes nothing sends none.",
         "operationId": "putGuestRoomAssignment",
         "parameters": [
           {
@@ -4996,7 +4996,7 @@
             }
           },
           "409": {
-            "description": "The room assignment is final",
+            "description": "The room assignment is final, or the item has more than one room assignment",
             "content": {
               "application/json": {
                 "schema": {
@@ -5025,7 +5025,7 @@
           "Booking Guests"
         ],
         "summary": "Removes the guest room assignment of a booking guest",
-        "description": "Removes the guest's room assignment, as in the room plan.\n\nThe target is one of the guest's accommodation items that is neither deleted nor canceled and has a room type. If the guest has exactly one such item, it is used. If the guest has several, `guestItemId` is required; without it the request fails with 400 and one field error per candidate item (`field` is `guestItemId`, `message` names the item's ID, begin, end and room type). A guest without such an item, or a `guestItemId` that is not such an item of this guest, also fails with 400.\n\nIf the item has no room assignment, nothing changes and the response is 204 as well. A final assignment cannot be removed (409); lift the marker first with `PUT` and `isFinal: false`.\n\nRemoving an assignment sends the `booking.update` webhook. A request for an item without an assignment sends none.",
+        "description": "Removes the guest's room assignment, as in the room plan.\n\nThe target is one of the guest's accommodation items that is neither deleted nor canceled and has a room type. If the guest has exactly one such item, it is used. If the guest has several, `guestItemId` is required; without it the request fails with 400 and one field error per candidate item (`field` is `guestItemId`, `message` names the item's ID, begin, end and room type). A guest without such an item, or a `guestItemId` that is not such an item of this guest, also fails with 400.\n\nIf the item has no room assignment, nothing changes and the response is 204 as well. A final assignment cannot be removed (409); lift the marker first with `PUT` and `isFinal: false`. An item with more than one room assignment is not changed either (409) until that is corrected in SeminarDesk.\n\nRemoving an assignment sends the `booking.update` webhook. A request for an item without an assignment sends none.",
         "operationId": "deleteGuestRoomAssignment",
         "parameters": [
           {
@@ -5116,7 +5116,7 @@
             }
           },
           "409": {
-            "description": "The room assignment is final",
+            "description": "The room assignment is final, or the item has more than one room assignment",
             "content": {
               "application/json": {
                 "schema": {
