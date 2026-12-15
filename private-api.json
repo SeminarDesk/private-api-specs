@@ -3019,7 +3019,7 @@
           "Facilitators"
         ],
         "summary": "Uploads the portrait picture of a facilitator profile",
-        "description": "Stores the file in the media library and sets it as the facilitator's portrait picture, which `GET /facilitators/{id}` then returns as `portraitPicture`. A later upload replaces the portrait picture; the previous file stays in the media library.\n\nAllowed file types: JPEG, PNG, GIF. Maximum file size: 10 MB. The file content has to match its type, and the file is scanned for viruses.",
+        "description": "Stores the file in the media library and sets it as the facilitator's portrait picture, which `GET /facilitators/{id}` then returns as `portraitPicture`. A later upload replaces the portrait picture; the previous file stays in the media library.\n\nAllowed file types: JPEG, PNG, GIF. The file part needs a file name ending in `.jpg`, `.jpeg`, `.png` or `.gif`, in any letter case, and exactly one of the content types `image/jpeg`, `image/png` or `image/gif`. Maximum file size: 10 MB. The file content has to match the content type, and the file is scanned for viruses.",
         "operationId": "uploadFacilitatorPortraitPicture",
         "parameters": [
           {
@@ -8258,7 +8258,7 @@
           "file": {
             "type": "string",
             "format": "binary",
-            "description": "The image file: JPEG, PNG or GIF, at most 10 MB"
+            "description": "The image file: JPEG, PNG or GIF, at most 10 MB, sent with a file name ending in `.jpg`, `.jpeg`, `.png` or `.gif`"
           }
         }
       },
