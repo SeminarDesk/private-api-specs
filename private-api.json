@@ -7471,6 +7471,13 @@
           },
           "remarks": {
             "type": "string"
+          },
+          "deletionDate": {
+            "type": "string",
+            "description": "Date on which the payment was deleted, `null` for a valid payment. Deleted payments stay in the list of payments, so leave them out when adding up amounts.",
+            "format": "date",
+            "nullable": true,
+            "readOnly": true
           }
         }
       },
