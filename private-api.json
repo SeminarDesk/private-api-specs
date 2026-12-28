@@ -5364,7 +5364,7 @@
           "Booking Guests"
         ],
         "summary": "Adds meals to the booking guest",
-        "description": "Adds an item of type `MEALS`, as in SeminarDesk. `begin` and `end` default to the guest's dates. Without `priceList`, the price list of the event date is used. An inactive price list is accepted. A given `actualPrice`, 0 included, applies instead of the calculated price. Later changes keep it as a manual price, unless it equals the `calculatedPrice` less the discount. Other fields are ignored.\n\nOnly guests in status \"Pending\" or \"Confirmed\" can get new items.\n\nSends the `booking.update` webhook.",
+        "description": "Adds an item of type `MEALS`, as in SeminarDesk. `begin` and `end` default to the guest's dates. Their time of day decides which meals the first and last day include. Without `priceList`, the price list of the event date is used. An inactive price list is accepted. A given `actualPrice`, 0 included, applies instead of the calculated price. Later changes keep it as a manual price, unless it equals the `calculatedPrice` less the discount. Other fields are ignored.\n\nOnly guests in status \"Pending\" or \"Confirmed\" can get new items.\n\nSends the `booking.update` webhook.",
         "operationId": "addMealItemToGuest",
         "parameters": [
           {
@@ -5944,7 +5944,7 @@
           "Guest Items"
         ],
         "summary": "Cancels a guest item",
-        "description": "Cancels one item of a guest, as in SeminarDesk. The item is not deleted; its status becomes `CANCELED`. A cancelation fee cannot be set with this call.\n\nOnly items in status \"Pending\" or \"Confirmed\" can be canceled. An item on an invoice or a draft invoice cannot be canceled. Canceled invoices, deleted invoices, cancelation invoices and credit notes do not count.\n\nCanceling the last active item cancels the booking.\n\nEvery call deactivates the open online payment links of the booking, also when the booking stays active. The same goes for the cancelation email: the event's email settings decide whether the booker receives it. If they send it automatically, it goes out whatever `sendStatusEmail` says. Nothing is sent if the booker has no email address.\n\nSends the `booking.changestatus` webhook, also when the booking itself keeps its status.",
+        "description": "Cancels one item of a guest, as in SeminarDesk. The item is not deleted; its status becomes `CANCELED`. A cancelation fee cannot be set with this call.\n\nOnly items in status \"Pending\" or \"Confirmed\" can be canceled. An item on an invoice or a draft invoice cannot be canceled. Canceled invoices, deleted invoices, cancelation invoices and credit notes do not count.\n\nCanceling the last active item cancels the booking.\n\nEvery call deactivates the open online payment links of the booking, also when the booking stays active: a link has a fixed amount, which no longer fits. A new link can be created in SeminarDesk.\n\nThe booker receives the cancelation email only if this call cancels the whole booking and `sendStatusEmail` is `true`. Otherwise no email is sent, whatever the event's email settings say. No email is sent either if the event is set to never send it, or if the booker has no email address.\n\nSends the `booking.changestatus` webhook, also when the booking itself keeps its status.",
         "operationId": "cancelGuestItem",
         "parameters": [
           {
@@ -8344,7 +8344,7 @@
         "properties": {
           "internalRemarks": {
             "type": "string",
-            "description": "The new text of the internal remarks. It replaces the whole text; an empty string clears it.",
+            "description": "The new text of the internal remarks, without a length limit of its own. It replaces the whole text; an empty string clears it. To add information without replacing text that someone else wrote, use `POST /bookings/{id}/notes`.",
             "nullable": false
           }
         }
@@ -8559,7 +8559,7 @@
           "notPostedReason": {
             "type": "string",
             "nullable": true,
-            "description": "Why the invoice was not posted although posting was requested, because posting was refused or failed. Readable text, for example \"billing address missing\", not meant for parsing. `null` if the invoice was posted or posting was not requested."
+            "description": "Why the invoice was not posted although posting was requested, because posting was refused or failed. `null` if the invoice was posted or posting was not requested. Otherwise one of these English texts:\n- `billing address missing`, usually followed by a colon and what is missing: `street`, `postal code`, `city`, `country`, or that the recipient has no primary organization\n- `the recipient does not exist`\n- `the report template is missing`\n- `the number sequence has no free numbers`\n- `the invoice collects different purchase order numbers`\n- `tax details required for the e-invoice are missing or contradictory`\n- `the XRechnung lacks`, followed by what is missing\n- `no valid e-invoice can be created`\n- `posting was refused`: refused for another reason\n- `posting failed because of a technical error`\n\nCompare only the beginning of the text, and show unknown texts as they are: further reasons may be added."
           },
           "missing": {
             "type": "array",
@@ -9179,7 +9179,7 @@
             "nullable": true
           },
           "roomAssignment": {
-            "description": "Room assignment details. Only present for items where type.type = 'ACCOMMODATION' that have a room assignment; absent once the assignment is removed. Omitted for all other item types.",
+            "description": "Room assignment details. Only present for items where type.type = 'ACCOMMODATION' that have a room assignment; absent once the assignment is removed. Omitted for all other item types, and for all items in the response of `/guests/{id}`; `GET /bookings/{id}` has it.",
             "readOnly": true,
             "allOf": [
               {
