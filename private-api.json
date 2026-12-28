@@ -3778,8 +3778,8 @@
         "tags": [
           "Bookings"
         ],
-        "summary": "Updates the internal remarks of a booking",
-        "description": "Replaces the whole text of the internal remarks. An empty text clears them.\n\n`internalRemarks` is the only field this call accepts. A request with any other field fails with 400 and changes nothing, so that an ignored field is not taken for saved.\n\nSends the `booking.update` webhook.",
+        "summary": "Updates a booking",
+        "description": "Changes fields of the booking itself. Currently this is `internalRemarks`: the new text replaces the whole old text, and an empty text clears it.\n\nThe status, the guests and their items have their own calls, for example `PUT /bookings/{id}/confirm` and `PATCH /guest-items/{id}`.\n\nA request with any other field fails with 400 and changes nothing, so that an ignored field is not taken for saved.\n\nSends the `booking.update` webhook.",
         "operationId": "patchBooking",
         "parameters": [
           {
@@ -5138,8 +5138,8 @@
         "tags": [
           "Booking Guests"
         ],
-        "summary": "Changes the price level of a booking guest",
-        "description": "Sets the price level of the guest and recalculates all items of the guest, as in SeminarDesk. Manually set prices stay, except on items with a manually entered discount amount, whose `actualPrice` is recalculated.\n\n`priceLevel` is the only field this call accepts.\n\nSends the `booking.update` webhook.",
+        "summary": "Updates a booking guest",
+        "description": "Sets the price level of the guest and recalculates all items of the guest, as in SeminarDesk. Manually set prices stay, except on items with a manually entered discount amount, whose `actualPrice` is recalculated.\n\nCurrently `priceLevel` is the only field this call accepts.\n\nSends the `booking.update` webhook.",
         "operationId": "patchBookingGuest",
         "parameters": [
           {
