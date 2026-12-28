@@ -5184,6 +5184,16 @@
               }
             }
           },
+          "400": {
+            "description": "Request cannot be completed due to invalid input, for example a `priceList` that is unknown or not available for the item. The item stays unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "API key is missing or invalid",
             "headers": {
@@ -7667,7 +7677,7 @@
             "nullable": true
           },
           "priceList": {
-            "description": "Null when the item has no price list. In a PATCH request, null leaves the price list unchanged.",
+            "description": "Null when the item has no price list. In a PATCH request, null leaves the price list unchanged. Only items with `type.type` `ACCOMMODATION`, `MEALS` or `EVENT` (attendance fee) and guest flat fee items can change to another price list; for an attendance fee item it must belong to the event of the guest. The price is then recalculated from the new price list, less any discount, while a manually set `actualPrice` is kept. Sending `actualPrice` back unchanged has the same effect as leaving it out; any other value is kept as a manual price, unless it equals the previous `calculatedPrice` less the discount. If a discount amount was entered manually on the item, `actualPrice` is always recalculated. The `actualPrice` of a canceled item stays 0.",
             "nullable": true,
             "allOf": [
               {
