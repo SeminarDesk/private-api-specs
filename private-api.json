@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "SeminarDesk Private API (unreleased next version)",
-    "description": "Provides access to these resources: events, dates, profiles, bookings, guest rooms, invoices and certificates. <p>**Note**: This is the upcoming version which is not yet released.</p>\n\n\n## Key permissions\n\nEach API key has its own permissions, set in SeminarDesk under the key's permissions. An operation is allowed when the key has the permission of the operation's area: *Read* for `GET`, *Write* for every other method. Otherwise the response is 403.\n\n| Area | Paths |\n|---|---|\n| Events | `/events`, `/dates` |\n| Bookings | `/bookings`, `/guests`, `/guest-items` |\n| Profiles | `/profiles`, `/persons`, `/facilitators`, `/organizations` |\n| Invoices | `/invoices` |\n| Certificates | `/certificates`, `/certificate-types` |\n| Guest rooms | `/guest-rooms`, `/room-assignments`; `/guests/{id}/room-assignment` needs *Write booking* instead of the Bookings permission |\n\nThe area is set by the first part of the path: `/profiles/{id}/invoices` needs the Profiles permission, not the Invoices permission.",
+    "description": "Provides access to these resources: events, dates, profiles, bookings, guest rooms, invoices and certificates. <p>**Note**: This is the upcoming version which is not yet released.</p>\n\n\n## Key permissions\n\nEach API key has its own permissions, set in SeminarDesk under the key's permissions. An operation is allowed when the key has the permission of the operation's area: *Read* for `GET`, *Write* for every other method. Otherwise the response is 403.\n\n| Area | Paths |\n|---|---|\n| Events | `/events`, `/dates` |\n| Bookings | `/bookings`, `/guests`, `/guest-items`, `/room-types`, `/meal-plans`, `/price-levels`, `/price-lists` |\n| Profiles | `/profiles`, `/persons`, `/facilitators`, `/organizations` |\n| Invoices | `/invoices` |\n| Certificates | `/certificates`, `/certificate-types` |\n| Guest rooms | `/guest-rooms`, `/room-assignments`; `/guests/{id}/room-assignment` needs *Write booking* instead of the Bookings permission |\n\nThe area is set by the first part of the path: `/profiles/{id}/invoices` needs the Profiles permission, not the Invoices permission. A further exception: `POST /bookings/{id}/invoices` needs *Write* of the Invoices permission, not of the Bookings permission.",
     "termsOfService": "https://www.seminardesk.de/nutzungsbedingungen/",
     "contact": {
       "name": "SeminarDesk support",
@@ -1842,6 +1842,7 @@
           "Invoices"
         ],
         "summary": "Retrieves a list of invoices for a profile",
+        "description": "Changes to invoices made through this API (created, posted, canceled, deleted, payments and external references) can be read at once. Changes made in SeminarDesk, and data taken over from the booking or profile, can take up to one minute to appear.",
         "operationId": "getProfileInvoices",
         "parameters": [
           {
@@ -3772,6 +3773,113 @@
             }
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Updates the internal remarks of a booking",
+        "description": "Replaces the whole text of the internal remarks. An empty text clears them.\n\n`internalRemarks` is the only field this call accepts. A request with any other field fails with 400 and changes nothing, so that an ignored field is not taken for saved.\n\nSends the `booking.update` webhook.",
+        "operationId": "patchBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Numeric ID of the item",
+            "required": true,
+            "style": "simple",
+            "explode": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchBooking"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK, returns the updated booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`internalRemarks` is missing or `null`; the request contains another field; the request body is not a valid JSON object or a field value cannot be read. The booking stays unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/bookings/{id}/guests": {
@@ -3869,6 +3977,7 @@
           "Invoices"
         ],
         "summary": "Retrieves a list of invoices for a booking",
+        "description": "Changes to invoices made through this API (created, posted, canceled, deleted, payments and external references) can be read at once. Changes made in SeminarDesk, and data taken over from the booking or profile, can take up to one minute to appear.",
         "operationId": "getBookingInvoices",
         "parameters": [
           {
@@ -3913,6 +4022,246 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookingOrProfileInvoicesList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Bookings",
+          "Invoices"
+        ],
+        "summary": "Creates the invoices of a booking",
+        "description": "Invoices everything of the booking that is not yet invoiced. Each organizer gets its own invoice, so the response is a list. Recipient, billing address, invoice items and due date are as in the dialog in SeminarDesk. The recipient is the invoice recipient of the booking, or else the booker. The due date of each invoice comes from the payment term of its organizer. A payment on the booking is credited.\n\nOnly bookings in status \"Confirmed\", \"Canceled\" or \"No-show\" can be invoiced, and of their items only those in one of these statuses.\n\nWithout `post` the invoices are drafts. With `post: true` they are posted, and with `sendEmail: true` each posted invoice is also sent by email.\n\nEach entry of the response carries its own result:\n- Posted: `invoice.status` is `POSTED`.\n- Not posted: posting was refused or failed. The invoice stays a draft, `notPostedReason` says why, and no email is sent for it. The other invoices are not affected. Post the draft later with `PUT /invoices/{id}/post`.\n- Posted, but something failed afterwards: the invoice stays posted and `missing` names what is missing.\n\nAlways read the entries: the response is 201 also when posting was refused or failed.\n\nNew and posted invoices can be read at once with `GET /invoices/{id}`. Items on a draft invoice count as invoiced. To correct a draft, delete it with `DELETE /invoices/{id}` and call this again. To correct a posted invoice, cancel it with `PUT /invoices/{id}/cancel` and call this again. If an amount changed after invoicing, only the difference is invoiced.\n\nSends the `invoice.post` webhook for each posted invoice. Drafts send none. If the recipient had no customer number yet and automatic customer numbers are enabled, one is assigned and the `profile.update` webhook is sent, or `facilitator.update` for a facilitator.\n\nThis call needs the Invoices permission (*Write*), not the Bookings permission.\n\nExample of a response with one posted invoice and one refused posting (`invoice` is shortened here):\n\n```json\n[\n  {\n    \"invoice\": { \"id\": 1945, \"status\": \"POSTED\", \"number\": \"2027-0815\" },\n    \"notPostedReason\": null,\n    \"missing\": []\n  },\n  {\n    \"invoice\": { \"id\": 1946, \"status\": \"DRAFT\" },\n    \"notPostedReason\": \"billing address missing\",\n    \"missing\": []\n  }\n]\n```",
+        "operationId": "createBookingInvoices",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Numeric ID of the item",
+            "required": true,
+            "style": "simple",
+            "explode": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookingInvoices"
+              },
+              "examples": {
+                "draft": {
+                  "summary": "Create drafts",
+                  "value": {}
+                },
+                "postAndSend": {
+                  "summary": "Create, post and send by email",
+                  "value": {
+                    "post": true,
+                    "sendEmail": true
+                  }
+                }
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "201": {
+            "description": "Created, contains one entry per newly created invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvoicePostingResult"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`ValidationError` when `sendEmail` is `true` without `post`, or the request body is not a valid JSON object or a field value cannot be read. `Error` when the booking is not in status \"Confirmed\", \"Canceled\" or \"No-show\", or there is nothing to invoice. No invoice is created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{id}/notes": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Adds a note to a booking",
+        "description": "The note appears in the booking in SeminarDesk under its scope. The name of the API key is shown as its creator. Notes cannot be changed or deleted through the API.\n\nSends the `booking.update` webhook.",
+        "operationId": "addBookingNote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Numeric ID of the item",
+            "required": true,
+            "style": "simple",
+            "explode": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteProperties"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created, contains the newly created note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`scope` is missing or unknown; `text` is missing or blank; the request body is not a valid JSON object or a field value cannot be read. No note is created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -4784,6 +5133,345 @@
             }
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "Booking Guests"
+        ],
+        "summary": "Changes the price level of a booking guest",
+        "description": "Sets the price level of the guest and recalculates all items of the guest, as in SeminarDesk. Manually set prices stay, except on items with a manually entered discount amount, whose `actualPrice` is recalculated.\n\n`priceLevel` is the only field this call accepts.\n\nSends the `booking.update` webhook.",
+        "operationId": "patchBookingGuest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Numeric ID of the booking guest",
+            "required": true,
+            "style": "simple",
+            "explode": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchBookingGuest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK, returns the updated booking guest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingGuest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`priceLevel` or its `id` is missing; the price level is unknown, or inactive and not the guest's current one; the request contains another field; the request body is not a valid JSON object or a field value cannot be read. The guest stays unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The booking guest does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/guests/{id}/accommodation-items": {
+      "post": {
+        "tags": [
+          "Booking Guests"
+        ],
+        "summary": "Adds accommodation to the booking guest",
+        "description": "Adds an item of type `ACCOMMODATION`, as in SeminarDesk. `begin` and `end` default to the guest's dates. Without `priceList`, the price list of the event date is used. An inactive price list is accepted. A given `actualPrice`, 0 included, applies instead of the calculated price. Later changes keep it as a manual price, unless it equals the `calculatedPrice` less the discount. Other fields are ignored.\n\nOnly guests in status \"Pending\" or \"Confirmed\" can get new items.\n\nSends the `booking.update` webhook.",
+        "operationId": "addAccommodationItemToGuest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Numeric ID of the booking guest",
+            "required": true,
+            "style": "simple",
+            "explode": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddBookingGuestAccommodationItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created, contains the newly created booking item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingGuestItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`ValidationError` for an invalid request field: `roomType` is missing or unknown, or the room type is inactive; `begin` or `end` cannot be read; there is no night between `begin` and `end`; `priceList` is unknown or not an accommodation price list; there is no `priceList` in the request and the event date has none; `actualPrice` is below 0; the request body is not a valid JSON object or a field value cannot be read. `Error` when the guest is not in status \"Pending\" or \"Confirmed\". No item is created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The booking guest does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/guests/{id}/meal-items": {
+      "post": {
+        "tags": [
+          "Booking Guests"
+        ],
+        "summary": "Adds meals to the booking guest",
+        "description": "Adds an item of type `MEALS`, as in SeminarDesk. `begin` and `end` default to the guest's dates. Without `priceList`, the price list of the event date is used. An inactive price list is accepted. A given `actualPrice`, 0 included, applies instead of the calculated price. Later changes keep it as a manual price, unless it equals the `calculatedPrice` less the discount. Other fields are ignored.\n\nOnly guests in status \"Pending\" or \"Confirmed\" can get new items.\n\nSends the `booking.update` webhook.",
+        "operationId": "addMealItemToGuest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Numeric ID of the booking guest",
+            "required": true,
+            "style": "simple",
+            "explode": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddBookingGuestMealItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created, contains the newly created booking item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingGuestItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`ValidationError` for an invalid request field: `mealPlan` is missing or unknown, or the meal plan is inactive; `begin` or `end` cannot be read; there is no night between `begin` and `end`; `priceList` is unknown or not a meals price list; there is no `priceList` in the request and the event date has none; `actualPrice` is below 0; the request body is not a valid JSON object or a field value cannot be read. `Error` when the guest is not in status \"Pending\" or \"Confirmed\". No item is created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The booking guest does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/guests/{id}/misc-items": {
@@ -4792,7 +5480,7 @@
           "Booking Guests"
         ],
         "summary": "Adds a miscelleaneous item to the booking guest",
-        "description": "Note: Properties of the misc item (i.e. age and price level) will be considered, in case they do not match the guest, a 400 error will be returned.\n",
+        "description": "Note: Properties of the misc item (i.e. age and price level) will be considered, in case they do not match the guest, a 400 error will be returned.\n\nSends the `booking.update` webhook.",
         "operationId": "addMiscItemToGuest",
         "parameters": [
           {
@@ -5147,6 +5835,7 @@
           "Guest Items"
         ],
         "summary": "Updates one or more properties of a guest item",
+        "description": "Fields that are left out stay unchanged.\n\n`roomType` changes the room type of an accommodation item, guest flat rates included. `mealPlan` changes the meal plan of a meals item. The price is then recalculated from the price list of the item, as in SeminarDesk, and a manually set `actualPrice` stays (for the exception see `priceList`). A `priceList` in the same request applies first, so a room change can name another price list. An inactive price list is accepted.\n\nA new room type also renews the item text, unless the request sets `text`. As in SeminarDesk, some guest flat rate items keep their text; the response shows the resulting `text`. An assigned room stays. If it no longer fits the room type, `roomAssignment.warnings` reports `ROOM_TYPE_MISMATCH`.\n\n`priceListItemId` cannot be set.\n\nA successful request sends the `booking.update` webhook.\n\nExample: change the room type and take the price from another price list.\n\n```json\n{ \"roomType\": { \"code\": \"SR\" }, \"priceList\": { \"id\": 12 } }\n```\n\nResponse (shortened):\n\n```json\n{\n  \"id\": 4711,\n  \"type\": { \"type\": \"ACCOMMODATION\", \"logicalType\": \"ACCOMMODATION\" },\n  \"status\": \"CONFIRMED\",\n  \"roomType\": { \"code\": \"SR\", \"name\": \"Single room\" },\n  \"priceList\": { \"id\": 12, \"name\": \"Yearly prices 2027\" },\n  \"text\": \"Accommodation Single room\",\n  \"calculatedPrice\": 180.0,\n  \"actualPrice\": 180.0\n}\n```",
         "operationId": "patchGuestItem",
         "parameters": [
           {
@@ -5185,11 +5874,127 @@
             }
           },
           "400": {
-            "description": "Request cannot be completed due to invalid input, for example a `priceList` that is unknown or not available for the item. The item stays unchanged",
+            "description": "Request cannot be completed due to invalid input, for example a `priceList` that is unknown or not available for the item; `roomType` on an item other than accommodation; `mealPlan` on an item other than meals; a room type or meal plan that is unknown, or inactive and not the item's current one. The item stays unchanged",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/guest-items/{id}/cancel": {
+      "put": {
+        "tags": [
+          "Guest Items"
+        ],
+        "summary": "Cancels a guest item",
+        "description": "Cancels one item of a guest, as in SeminarDesk. The item is not deleted; its status becomes `CANCELED`. A cancelation fee cannot be set with this call.\n\nOnly items in status \"Pending\" or \"Confirmed\" can be canceled. An item on an invoice or a draft invoice cannot be canceled. Canceled invoices, deleted invoices, cancelation invoices and credit notes do not count.\n\nCanceling the last active item cancels the booking.\n\nEvery call deactivates the open online payment links of the booking, also when the booking stays active. The same goes for the cancelation email: the event's email settings decide whether the booker receives it. If they send it automatically, it goes out whatever `sendStatusEmail` says. Nothing is sent if the booker has no email address.\n\nSends the `booking.changestatus` webhook, also when the booking itself keeps its status.",
+        "operationId": "cancelGuestItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Numeric ID of the item",
+            "required": true,
+            "style": "simple",
+            "explode": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetBookingStatusCanceled"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK, returns the canceled item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingGuestItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`ValidationError` when `reason` is missing, blank or longer than 255 characters, or the request body is not a valid JSON object or a field value cannot be read. `Error` when the item is not in status \"Pending\" or \"Confirmed\", or is on an invoice or a draft invoice (the message names it). The item stays unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
                 }
               }
             }
@@ -5439,12 +6244,357 @@
         }
       }
     },
+    "/room-types": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Retrieves a list of room types",
+        "description": "Lists all room types, inactive ones included (see `isActive`). The list is paged. Their `code` is the `roomType.code` of a guest item. Needs the Bookings permission (*Read*).",
+        "operationId": "getRoomTypes",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "style": "deepObject",
+            "explode": false,
+            "schema": {
+              "$ref": "#/components/schemas/page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomTypesList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query parameter is invalid, such as a `page[...]` value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meal-plans": {
+      "get": {
+        "tags": [
+          "Meal Plans"
+        ],
+        "summary": "Retrieves a list of meal plans",
+        "description": "Lists all meal plans, inactive ones included (see `isActive`). The list is paged. Their `id` is the `mealPlan.id` of a guest item. Needs the Bookings permission (*Read*).",
+        "operationId": "getMealPlans",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "style": "deepObject",
+            "explode": false,
+            "schema": {
+              "$ref": "#/components/schemas/page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlansList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query parameter is invalid, such as a `page[...]` value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/price-levels": {
+      "get": {
+        "tags": [
+          "Price Levels"
+        ],
+        "summary": "Retrieves a list of price levels",
+        "description": "Lists all price levels, inactive ones included (see `isActive`). The list is paged. Their `id` is the `priceLevel.id` of a booking guest. Needs the Bookings permission (*Read*).",
+        "operationId": "getPriceLevels",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "style": "deepObject",
+            "explode": false,
+            "schema": {
+              "$ref": "#/components/schemas/page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceLevelsList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query parameter is invalid, such as a `page[...]` value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/price-lists": {
+      "get": {
+        "tags": [
+          "Price Lists"
+        ],
+        "summary": "Retrieves a list of accommodation and meals price lists",
+        "description": "Lists all price lists for accommodation and meals, inactive ones included (see `isActive`); a guest item accepts an inactive one. The list is paged.\n\nAn `id` is unique only together with `type`. A list of type `ACCOMMODATION` fits accommodation items, guest flat rates included, and a list of type `MEALS` fits meals items. For these items the `id` is the `priceList.id`.\n\nAttendance fee price lists belong to an event, see `GET /events/{id}/attendance-fee-price-lists`. Needs the Bookings permission (*Read*).",
+        "operationId": "getPriceLists",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "style": "deepObject",
+            "explode": false,
+            "schema": {
+              "$ref": "#/components/schemas/page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListsList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query parameter is invalid, such as a `page[...]` value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/invoices": {
       "get": {
         "tags": [
           "Invoices"
         ],
         "summary": "Retrieves a list of invoices",
+        "description": "Changes to invoices made through this API (created, posted, canceled, deleted, payments and external references) can be read at once. Changes made in SeminarDesk, and data taken over from the booking or profile, can take up to one minute to appear.",
         "operationId": "getInvoices",
         "parameters": [
           {
@@ -5541,6 +6691,7 @@
           "Invoices"
         ],
         "summary": "Retrieves the details of an invoice",
+        "description": "Changes to invoices made through this API (created, posted, canceled, deleted, payments and external references) can be read at once. Changes made in SeminarDesk, and data taken over from the booking or profile, can take up to one minute to appear.",
         "operationId": "getInvoice",
         "parameters": [
           {
@@ -5806,6 +6957,129 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{id}/post": {
+      "put": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Posts a draft invoice",
+        "description": "Posts an existing draft, and with `sendEmail: true` also sends it by email.\n\nIf posting is refused, the invoice stays a draft, no email is sent, and the call fails with 400. If posting fails for a technical reason before the invoice is posted, the response is 500 and the invoice stays a draft. If the invoice is posted but something fails afterwards, the response is 200, the invoice stays posted and `missing` names what is missing. `notPostedReason` is always `null` here.\n\nThe posted invoice can be read at once with `GET /invoices/{id}`.\n\nSends the `invoice.post` webhook. If the recipient had no customer number yet and automatic customer numbers are enabled, one is assigned and the `profile.update` webhook is sent, or `facilitator.update` for a facilitator.",
+        "operationId": "postDraftInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Numeric ID of the item",
+            "required": true,
+            "style": "simple",
+            "explode": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostInvoice"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Invoice posted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoicePostingResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`ValidationError` when the request body is not a valid JSON object or a field value cannot be read. `Error` when the invoice is not a draft, in which case nothing is rendered or sent again, or posting is refused, for example because the billing address is incomplete (the message names the reason)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred. If the invoice was not posted yet, it stays a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "501": {
             "description": "Request cannot be handled, private API not active or required module not enabled",
@@ -7061,6 +8335,37 @@
           }
         }
       },
+      "PatchBooking": {
+        "required": [
+          "internalRemarks"
+        ],
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "internalRemarks": {
+            "type": "string",
+            "description": "The new text of the internal remarks. It replaces the whole text; an empty string clears it.",
+            "nullable": false
+          }
+        }
+      },
+      "PatchBookingGuest": {
+        "required": [
+          "priceLevel"
+        ],
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "priceLevel": {
+            "description": "The new price level, by `id`, see `GET /price-levels`",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NamedIdReference"
+              }
+            ]
+          }
+        }
+      },
       "BookingsList": {
         "allOf": [
           {
@@ -7132,6 +8437,141 @@
             "type": "integer",
             "description": "This is only allowed in the case of a item of type \"misc\"",
             "nullable": true
+          }
+        }
+      },
+      "AddBookingGuestAccommodationItem": {
+        "required": [
+          "roomType"
+        ],
+        "type": "object",
+        "properties": {
+          "roomType": {
+            "description": "The room type, by `code`, see `GET /room-types`",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoomTypeReference"
+              }
+            ]
+          },
+          "begin": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Defaults to the guest's begin"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Defaults to the guest's end"
+          },
+          "priceList": {
+            "description": "Price list by `id`, see `GET /price-lists`. Defaults to the price list of the event date.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NamedIdReference"
+              }
+            ]
+          },
+          "actualPrice": {
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "description": "The price to charge, 0 included. If left out, the calculated price applies."
+          }
+        }
+      },
+      "AddBookingGuestMealItem": {
+        "required": [
+          "mealPlan"
+        ],
+        "type": "object",
+        "properties": {
+          "mealPlan": {
+            "description": "The meal plan, by `id`, see `GET /meal-plans`",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NamedIdReference"
+              }
+            ]
+          },
+          "begin": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Defaults to the guest's begin"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Defaults to the guest's end"
+          },
+          "priceList": {
+            "description": "Price list by `id`, see `GET /price-lists`. Defaults to the price list of the event date.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NamedIdReference"
+              }
+            ]
+          },
+          "actualPrice": {
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "description": "The price to charge, 0 included. If left out, the calculated price applies."
+          }
+        }
+      },
+      "CreateBookingInvoices": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "type": "boolean",
+            "default": false,
+            "description": "Post the new invoices. Without it they are drafts."
+          },
+          "sendEmail": {
+            "type": "boolean",
+            "default": false,
+            "description": "Send each posted invoice by email. Only allowed with `post: true`."
+          }
+        }
+      },
+      "PostInvoice": {
+        "type": "object",
+        "properties": {
+          "sendEmail": {
+            "type": "boolean",
+            "default": false,
+            "description": "Send the posted invoice by email"
+          }
+        }
+      },
+      "InvoicePostingResult": {
+        "required": [
+          "invoice",
+          "notPostedReason",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "invoice": {
+            "$ref": "#/components/schemas/Invoice"
+          },
+          "notPostedReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the invoice was not posted although posting was requested, because posting was refused or failed. Readable text, for example \"billing address missing\", not meant for parsing. `null` if the invoice was posted or posting was not requested."
+          },
+          "missing": {
+            "type": "array",
+            "description": "What failed after the invoice was posted. Empty if nothing is missing, and always empty for a draft. These steps cannot be repeated through this API. If the PDF was not created, no email is sent.\n- `PDF`: the PDF file was not created. Open the PDF of the invoice in SeminarDesk to create it.\n- `E_INVOICE_FILE`: the e-invoice file was not created. If it is also missing in SeminarDesk, cancel the invoice and create it again.\n- `EMAIL`: the email was requested but not sent, for example because the recipient has no email address. Send the invoice from SeminarDesk once the cause is fixed.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "PDF",
+                "E_INVOICE_FILE",
+                "EMAIL"
+              ]
+            }
           }
         }
       },
@@ -7662,13 +9102,13 @@
           },
           "begin": {
             "type": "string",
-            "description": "If not provided, will default to begin of booking guest",
+            "description": "When an item is created, defaults to the begin of the booking guest. In a PATCH request, a missing value stays unchanged.",
             "format": "date-time",
             "nullable": true
           },
           "end": {
             "type": "string",
-            "description": "If not provided, will default to end of booking guest",
+            "description": "When an item is created, defaults to the end of the booking guest. In a PATCH request, a missing value stays unchanged.",
             "format": "date-time",
             "nullable": true
           },
@@ -7676,8 +9116,26 @@
             "type": "string",
             "nullable": true
           },
+          "roomType": {
+            "description": "Room type of the item. Only present for items where type.type = 'ACCOMMODATION', guest flat rates included; `null` when the item has no room type. In a PATCH request, send the `code`; `null` leaves it unchanged.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoomTypeReference"
+              }
+            ]
+          },
+          "mealPlan": {
+            "description": "Meal plan of the item. Only present for items where type.type = 'MEALS'; `null` when the item has no meal plan. In a PATCH request, send the `id`; `null` leaves it unchanged.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NamedIdReference"
+              }
+            ]
+          },
           "priceList": {
-            "description": "Null when the item has no price list. In a PATCH request, null leaves the price list unchanged. Only items with `type.type` `ACCOMMODATION`, `MEALS` or `EVENT` (attendance fee) and guest flat fee items can change to another price list; for an attendance fee item it must belong to the event of the guest. The price is then recalculated from the new price list, less any discount, while a manually set `actualPrice` is kept. Sending `actualPrice` back unchanged has the same effect as leaving it out; any other value is kept as a manual price, unless it equals the previous `calculatedPrice` less the discount. If a discount amount was entered manually on the item, `actualPrice` is always recalculated. The `actualPrice` of a canceled item stays 0.",
+            "description": "Null when the item has no price list. In a PATCH request, null leaves the price list unchanged. Only items with `type.type` `ACCOMMODATION` (guest flat rates included), `MEALS` or `EVENT` (attendance fee) can change to another price list; for an attendance fee item it must belong to the event of the guest. The price is then recalculated from the new price list, less any discount, while a manually set `actualPrice` is kept. Sending `actualPrice` back unchanged has the same effect as leaving it out; any other value is kept as a manual price, unless it equals the previous `calculatedPrice` less the discount. If a discount amount was entered manually on the item, `actualPrice` is always recalculated. The `actualPrice` of a canceled item stays 0. If a price list has no matching price, the calculated price is 0, plus any surcharges for special requests.",
             "nullable": true,
             "allOf": [
               {
@@ -8670,7 +10128,7 @@
           }
         }
       },
-      "Note": {
+      "NoteProperties": {
         "required": [
           "scope",
           "text"
@@ -8691,10 +10149,34 @@
           }
         }
       },
+      "Note": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/NoteProperties"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the note was created",
+                "readOnly": true
+              },
+              "createdBy": {
+                "type": "string",
+                "nullable": true,
+                "readOnly": true,
+                "description": "Who created the note: the name of the user, or of the API key. `null` when no creator is recorded."
+              }
+            }
+          }
+        ]
+      },
       "Task": {
         "allOf": [
           {
-            "$ref": "#/components/schemas/Note"
+            "$ref": "#/components/schemas/NoteProperties"
           },
           {
             "required": [
@@ -9596,6 +11078,23 @@
           }
         ]
       },
+      "RoomTypeReference": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "maxLength": 10,
+            "type": "string",
+            "description": "Code of the room type"
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          }
+        }
+      },
       "RoomType": {
         "required": [
           "code",
@@ -9631,6 +11130,166 @@
             "nullable": true
           }
         }
+      },
+      "RoomTypeEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          {
+            "required": [
+              "isActive"
+            ],
+            "type": "object",
+            "properties": {
+              "isActive": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
+      },
+      "RoomTypesList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseList"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RoomTypeEntry"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "MealPlan": {
+        "required": [
+          "id",
+          "name",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/NumericPrimaryKey"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MealPlansList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseList"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MealPlan"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "PriceLevel": {
+        "required": [
+          "id",
+          "name",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/NumericPrimaryKey"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PriceLevelsList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseList"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PriceLevel"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "PriceList": {
+        "required": [
+          "id",
+          "name",
+          "type",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Unique only together with `type`",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NumericPrimaryKey"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ACCOMMODATION",
+              "MEALS"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PriceListsList": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseList"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PriceList"
+                }
+              }
+            }
+          }
+        ]
       },
       "EventDateExternalAccommodation": {
         "required": [
