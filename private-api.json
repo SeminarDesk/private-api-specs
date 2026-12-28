@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "SeminarDesk Private API (unreleased next version)",
-    "description": "Provides access to these resources: events, dates, profiles, bookings, guest rooms, invoices and certificates. <p>**Note**: This is the upcoming version which is not yet released.</p>\n\n\n## Key permissions\n\nEach API key has its own permissions, set in SeminarDesk under the key's permissions. An operation is allowed when the key has the permission of the operation's area: *Read* for `GET`, *Write* for every other method. Otherwise the response is 403.\n\n| Area | Paths |\n|---|---|\n| Events | `/events`, `/dates` |\n| Bookings | `/bookings`, `/guests`, `/guest-items`, `/room-types`, `/meal-plans`, `/price-levels`, `/price-lists` |\n| Profiles | `/profiles`, `/persons`, `/facilitators`, `/organizations` |\n| Invoices | `/invoices` |\n| Certificates | `/certificates`, `/certificate-types` |\n| Guest rooms | `/guest-rooms`, `/room-assignments`; `/guests/{id}/room-assignment` needs *Write booking* instead of the Bookings permission |\n\nThe area is set by the first part of the path: `/profiles/{id}/invoices` needs the Profiles permission, not the Invoices permission. A further exception: `POST /bookings/{id}/invoices` needs *Write* of the Invoices permission, not of the Bookings permission.\n\n## Dates and times\n\nThe SeminarDesk server keeps its times in German local time (`Europe/Berlin`).\n\n- **Responses:** a `date-time` is returned in UTC, for example `2030-02-28T23:00:00.000Z` for midnight on 1 March 2030.\n- **Request bodies, `date-time`:** a value with `Z` or an offset is stored as that point in time. `2030-02-28T23:00:00Z` and `2030-03-01T00:00:00+01:00` store the same time. A value without either is read as German local time. A value from a response can be sent back unchanged.\n- **Request bodies, `date`:** send the day as `2030-03-01`. If a time is sent along, the German local day of the value is stored: `2030-02-28T23:00:00Z` stores 1 March.",
+    "description": "Provides access to these resources: events, dates, profiles, bookings, guest rooms, invoices and certificates. <p>**Note**: This is the upcoming version which is not yet released.</p>\n\n\n## Key permissions\n\nEach API key has its own permissions, set in SeminarDesk under the key's permissions. An operation is allowed when the key has the permission of the operation's area: *Read* for `GET`, *Write* for every other method. Otherwise the response is 403.\n\n| Area | Paths |\n|---|---|\n| Events | `/events`, `/dates` |\n| Bookings | `/bookings`, `/guests`, `/guest-items`, `/room-types`, `/meal-plans`, `/price-levels`, `/price-lists` |\n| Profiles | `/profiles`, `/persons`, `/facilitators`, `/organizations` |\n| Invoices | `/invoices` |\n| Certificates | `/certificates`, `/certificate-types` |\n| Guest rooms | `/guest-rooms`, `/room-assignments`; `/guests/{id}/room-assignment` needs *Write booking* instead of the Bookings permission |\n\nThe area is set by the first part of the path: `/profiles/{id}/invoices` needs the Profiles permission, not the Invoices permission. A further exception: `POST /bookings/{id}/invoices` needs *Write* of the Invoices permission, not of the Bookings permission.\n\n## Dates and times\n\nThe SeminarDesk server keeps its times in German local time (`Europe/Berlin`).\n\n- **Responses:** a `date-time` is returned in UTC, for example `2030-02-28T23:00:00.000Z` for midnight on 1 March 2030.\n- **Request bodies, `date-time`:** a value with `Z` or an offset is stored as that point in time. `2030-02-28T23:00:00Z` and `2030-03-01T00:00:00+01:00` store the same time. A value without either is read as German local time. A value from a response can be sent back unchanged.\n- **Request bodies, `date`:** send the day as `2030-03-01`. If a time is sent along, the German local day of the value is stored: `2030-02-28T23:00:00Z` stores 1 March.\n\n## Numbers\n\nSend an amount as a JSON number: `12.5`. An amount sent as text needs `.` as decimal separator and no thousands separators: `\"12.5\"`. `\"12,5\"` and `\"1,250\"` give 400. This does not apply to the values of additional fields.",
     "termsOfService": "https://www.seminardesk.de/nutzungsbedingungen/",
     "contact": {
       "name": "SeminarDesk support",
@@ -160,11 +160,18 @@
             }
           },
           "400": {
-            "description": "Request cannot be completed due to invalid input or because the item's state does not permit a certain change",
+            "description": "`ValidationError` for an invalid request field, for example a date or an amount that cannot be read. `Error` for every other reason",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
                 }
               }
             }
@@ -425,6 +432,23 @@
           "204": {
             "description": "Updated successfully"
           },
+          "400": {
+            "description": "`ValidationError` for an invalid request field, for example a date that cannot be read. `Error` for every other reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "API key is missing or invalid",
             "headers": {
@@ -652,11 +676,18 @@
             }
           },
           "400": {
-            "description": "Request cannot be completed due to invalid input or because the item's state does not permit a certain change",
+            "description": "`ValidationError` for an invalid request field, for example a date or an amount that cannot be read. `Error` for every other reason",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
                 }
               }
             }
@@ -836,11 +867,18 @@
             }
           },
           "400": {
-            "description": "Request cannot be completed due to invalid input or because the item's state does not permit a certain change",
+            "description": "`ValidationError` for an invalid request field, for example a date or an amount that cannot be read. `Error` for every other reason",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
                 }
               }
             }
@@ -938,6 +976,16 @@
         "responses": {
           "204": {
             "description": "Updated successfully"
+          },
+          "400": {
+            "description": "`value` is missing or does not fit the type of the field, for example a date that cannot be read; the event or the additional field does not exist. The stored value stays unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
           },
           "401": {
             "description": "API key is missing or invalid",
@@ -1281,6 +1329,23 @@
           "204": {
             "description": "Updated successfully"
           },
+          "400": {
+            "description": "`ValidationError` for an invalid request field, for example a date or an amount that cannot be read. `Error` for every other reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "API key is missing or invalid",
             "headers": {
@@ -1494,6 +1559,16 @@
         "responses": {
           "204": {
             "description": "Updated successfully"
+          },
+          "400": {
+            "description": "`value` is missing or does not fit the type of the field, for example a date that cannot be read; the event date or the additional field does not exist. The stored value stays unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
           },
           "401": {
             "description": "API key is missing or invalid",
@@ -2063,6 +2138,16 @@
           "204": {
             "description": "Updated successfully"
           },
+          "400": {
+            "description": "`value` is missing or does not fit the type of the field, for example a date that cannot be read; the profile or the additional field does not exist. The stored value stays unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "API key is missing or invalid",
             "headers": {
@@ -2147,6 +2232,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProfileActivity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field value is invalid, for example `begin` or `end` cannot be read. No activity is created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -2599,6 +2694,16 @@
           "204": {
             "description": "Updated successfully"
           },
+          "400": {
+            "description": "A field value is invalid, for example a `dateOfBirth` that cannot be read. Nothing is changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "API key is missing or invalid",
             "headers": {
@@ -2957,6 +3062,16 @@
         "responses": {
           "204": {
             "description": "Updated successfully"
+          },
+          "400": {
+            "description": "A field value is invalid, for example a `dateOfBirth` that cannot be read. Nothing is changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
           },
           "401": {
             "description": "API key is missing or invalid",
@@ -5519,11 +5634,18 @@
             }
           },
           "400": {
-            "description": "Request cannot be completed due to invalid input or because the item's state does not permit a certain change",
+            "description": "`ValidationError` for an invalid request field, for example a date or an amount that cannot be read. `Error` for every other reason",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
                 }
               }
             }
@@ -7140,11 +7262,18 @@
             }
           },
           "400": {
-            "description": "Request cannot be completed due to invalid input or because the item's state does not permit a certain change",
+            "description": "`ValidationError` for an invalid request field, for example a date or an amount that cannot be read. `Error` for every other reason",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
                 }
               }
             }
