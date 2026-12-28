@@ -5874,7 +5874,7 @@
             }
           },
           "400": {
-            "description": "Request cannot be completed due to invalid input, for example a `priceList` that is unknown or not available for the item; `roomType` on an item other than accommodation; `mealPlan` on an item other than meals; a room type or meal plan that is unknown, or inactive and not the item's current one. The item stays unchanged",
+            "description": "Request cannot be completed due to invalid input, for example a `priceList` that is unknown or not available for the item; `roomType` on an item other than accommodation; `mealPlan` on an item other than meals; a room type or meal plan that is unknown, or inactive and not the item's current one; `begin` or `end` cannot be read or is before 1753-01-01, or the resulting `begin` is not before `end`; a new `actualPrice` or `quantity` below 0; another `quantity` on an item that is not of type \"misc\"; the request body is not a valid JSON object or a field value cannot be read. The item stays unchanged",
             "content": {
               "application/json": {
                 "schema": {
@@ -9102,13 +9102,13 @@
           },
           "begin": {
             "type": "string",
-            "description": "When an item is created, defaults to the begin of the booking guest. In a PATCH request, a missing value stays unchanged.",
+            "description": "When an item is created, defaults to the begin of the booking guest. In a PATCH request, a missing value stays unchanged. If only `begin` is sent, it is checked against the current `end`.",
             "format": "date-time",
             "nullable": true
           },
           "end": {
             "type": "string",
-            "description": "When an item is created, defaults to the end of the booking guest. In a PATCH request, a missing value stays unchanged.",
+            "description": "When an item is created, defaults to the end of the booking guest. In a PATCH request, a missing value stays unchanged. If only `end` is sent, it is checked against the current `begin`.",
             "format": "date-time",
             "nullable": true
           },
@@ -9175,7 +9175,7 @@
           "quantity": {
             "minimum": 0,
             "type": "integer",
-            "description": "In PATCH requests, only applied to items of type \"misc\"; ignored for all other item types.",
+            "description": "In PATCH requests, can only be changed for items of type \"misc\". For all other item types only the current value is accepted.",
             "nullable": true
           },
           "roomAssignment": {
