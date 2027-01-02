@@ -5254,7 +5254,7 @@
           "Booking Guests"
         ],
         "summary": "Updates a booking guest",
-        "description": "Sets the price level of the guest and recalculates all items of the guest, as in SeminarDesk. Manually set prices stay, except on items with a manually entered discount amount, whose `actualPrice` is recalculated.\n\nCurrently `priceLevel` is the only field this call accepts.\n\nSends the `booking.update` webhook.",
+        "description": "Changes fields of the guest. Fields that are left out stay unchanged; at least one is required. A request with any other field fails with 400 and changes nothing.\n\n`priceLevel` sets the price level of the guest and recalculates all items of the guest, as in SeminarDesk. Manually set prices stay, except on items with a manually entered discount amount, whose `actualPrice` is recalculated.\n\n`eventDate` moves the guest to another date of the same event, as in SeminarDesk. Items, meals and room assignments move along by the same number of days. The price lists of the items stay and prices are recalculated from them as with `priceLevel`, so an amount can change, for example when a price list has another price for the new period. Conditions:\n- The guest is the only guest of the booking. Take a guest of a group booking out first with `PUT /guests/{id}/move-to-new-booking`. These are two separate calls: if the change of the date is refused, the guest keeps the new booking on the old date. So check the target date before the first call.\n- The guest is in status \"Pending\", \"Confirmed\" or \"Wait list\".\n- The target date belongs to the same event, has the same length and is not canceled. A past date is accepted. The current date of the guest changes nothing.\n\nAn invoice does not prevent the change of the date and is not changed by it. Free places on the target date are not checked; `GET /dates/{id}` returns them as `statistics.availableSpots`. A room that is already taken does not prevent the change either: the conflict is reported in `roomAssignment.warnings` of the item, as with `PUT /guests/{id}/room-assignment`.\n\nNo email is sent. Sends the `booking.update` webhook.",
         "operationId": "patchBookingGuest",
         "parameters": [
           {
@@ -5293,11 +5293,18 @@
             }
           },
           "400": {
-            "description": "`priceLevel` or its `id` is missing; the price level is unknown, or inactive and not the guest's current one; the request contains another field; the request body is not a valid JSON object or a field value cannot be read. The guest stays unchanged",
+            "description": "`ValidationError` when the request has neither `priceLevel` nor `eventDate` or has another field; the price level is unknown, or inactive and not the guest's current one; the event date is unknown, belongs to another event, has another length or is canceled; or the request body is not a valid JSON object or a field value cannot be read. `Error` when the date cannot be changed because the booking has other guests or the guest is not in status \"Pending\", \"Confirmed\" or \"Wait list\". The guest stays unchanged",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
                 }
               }
             }
@@ -5681,6 +5688,105 @@
           },
           "404": {
             "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "501": {
+            "description": "Request cannot be handled, private API not active or required module not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/guests/{id}/move-to-new-booking": {
+      "put": {
+        "tags": [
+          "Booking Guests"
+        ],
+        "summary": "Moves a guest of a group booking to a new booking",
+        "description": "Takes the guest out of the booking and creates a new booking for this guest on the same date, as in SeminarDesk. The request has no body.\n\nThe guest becomes the booker of the new booking and keeps the ID, the items, the room assignment, the special requests and the price lists. Prices are calculated again from the price lists; prices set manually stay. The guest's own payments move to the new booking.\n\nThe call is refused if:\n- the booking has no other guest,\n- the guest is not in status \"Pending\", \"Confirmed\" or \"Wait list\",\n- the guest has no profile,\n- the guest is under 18 on arrival. This is checked with the date of birth in the profile; without one, the guest counts as an adult,\n- a payment covers this guest and other guests together,\n- an item of the guest is on an invoice or a draft invoice. Cancel a posted invoice first with `PUT /invoices/{id}/cancel`, delete a draft with `DELETE /invoices/{id}`. Canceled invoices, deleted invoices, cancelation invoices and credit notes do not count.\n\nThe new booking:\n- It has the guest's status.\n- It takes over remarks, labels, marker, reference numbers, payment method and voucher code of the old booking.\n- It does not take over bank details, `externalIdentifier` and online payment data. Notes and tasks stay with the old booking.\n- Invoices go to the guest. If the old booking has an invoice recipient other than its booker, for example a company, this recipient stays.\n\nThe old booking keeps its other guests and its booker, also if the booker is the guest who was taken out.\n\nNo email is sent. Sends the `booking.create` webhook for the new booking and the `booking.update` webhook for the old one.",
+        "operationId": "moveGuestToNewBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Numeric ID of the booking guest",
+            "required": true,
+            "style": "simple",
+            "explode": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK, returns the new booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "One of the conditions above is not met; the message names which one, and the invoice if there is one. Both the guest and the booking stay unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key is missing or invalid",
+            "headers": {
+              "WWW_Authenticate": {
+                "style": "simple",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key does not have required permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The booking guest does not exist",
             "content": {
               "application/json": {
                 "schema": {
@@ -8479,9 +8585,6 @@
         }
       },
       "PatchBookingGuest": {
-        "required": [
-          "priceLevel"
-        ],
         "type": "object",
         "additionalProperties": false,
         "properties": {
@@ -8492,8 +8595,17 @@
                 "$ref": "#/components/schemas/NamedIdReference"
               }
             ]
+          },
+          "eventDate": {
+            "description": "The new event date, by `id`; for the conditions see the description of the call",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NamedIdReference"
+              }
+            ]
           }
-        }
+        },
+        "minProperties": 1
       },
       "BookingsList": {
         "allOf": [
